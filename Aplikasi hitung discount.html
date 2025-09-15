@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator Diskon Multi-Item</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #85b1f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 380px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    label {
+      font-weight: bold;
+      color: #555;
+      display: block;
+      margin-top: 8px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    .item {
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    .btn {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-add { background: #28a745; color: white; width: 100%; margin: 10px 0; }
+    .btn-add:hover { background: #218838; }
+    .btn-hitung { background: #007bff; color: white; width: 48%; }
+    .btn-hitung:hover { background: #0056b3; }
+    .btn-reset { background: #dc3545; color: white; width: 48%; }
+    .btn-reset:hover { background: #a71d2a; }
+    .btn-group {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .checkbox {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #444;
+    }
+    .result {
+      margin-top: 15px;
+      font-size: 14px;
+      text-align: left;
+      color: #222;
+      background: #fafafa;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px dashed #ccc;
+      font-family: "Courier New", monospace;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Kalkulator Diskon</h2>
+
+    <div id="items"></div>
+    <button class="btn btn-add" onclick="tambahItem()">+ Tambahkan Barang</button>
+
+    <div class="checkbox">
+      <input type="checkbox" id="ppn">
+      <label for="ppn">Tambahkan PPN 11%</label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-hitung" onclick="hitungTotal()">Hitung</button>
+      <button class="btn-reset" onclick="resetForm()">Hapus Riwayat</button>
+    </div>
+
+    <div class="result" id="hasil"></div>
+  </div>
+
+  <script>
+    let itemCount = 0;
+
+    function tambahItem() {
+      itemCount++;
+      let itemDiv = document.createElement('div');
+      itemDiv.classList.add('item');
+      itemDiv.setAttribute('id', 'item-' + itemCount);
+      itemDiv.innerHTML = `
+        <label>Nama Barang</label>
+        <input type="text" id="nama-${itemCount}" placeholder="Nama barang">
+
+        <label>Harga Satuan (Rp)</label>
+        <input type="number" id="harga-${itemCount}" placeholder="Harga">
+
+        <label>Jumlah</label>
+        <input type="number" id="qty-${itemCount}" value="1" min="1">
+
+        <label>Diskon (%)</label>
+        <input type="number" id="diskon-${itemCount}" placeholder="Diskon">
+      `;
+      document.getElementById('items').appendChild(itemDiv);
+    }
+
+    function hitungTotal() {
+      let ppn = document.getElementById('ppn').checked;
+      let hasil = "===== STRUK BELANJAAN =====\n";
+      let hargaTotal = 0;
+      let totalDiskon = 0;
+      let barangDiskon =[];
+
+      for (let i = 1; i <= itemCount; i++) {
+        let nama = document.getElementById('nama-' + i)?.value || `Barang ${i}`;
+        let harga = parseFloat(document.getElementById('harga-' + i)?.value);
+        let qty = parseInt(document.getElementById('qty-' + i)?.value);
+        let diskon = parseFloat(document.getElementById('diskon-' + i)?.value);
+        if (diskon > 100) {
+        document.getElementById('hasil').innerText = "Masukkan nilai diskon yang benar";
+        return;
+        }
+
+        if(itemCount > 1){
+          if (isNaN(harga) || isNaN(qty)) continue;
+          if (isNaN(diskon)) diskon = 0;
+        }
+        else if(itemCount <= 1){
+          if (isNaN(harga) || isNaN(qty) || isNaN(diskon)) continue;
+        }
+
+        let totalAwal = harga * qty;
+        let potongan = harga * (diskon / 100)
+        let potonganTotal = totalAwal * (diskon / 100);
+        let subtotal = totalAwal - potonganTotal;
+
+        hargaTotal += subtotal;
+        totalDiskon += potonganTotal;
+
+        if (diskon > 0) {
+          barangDiskon.push(`${nama} (${qty}x) : Rp ${potonganTotal.toLocaleString('id-ID')}`);
+        }
+
+        hasil += `${nama} (${qty}x) : Rp ${totalAwal.toLocaleString('id-ID')}     (${potongan})\n`;
+      }
+      
+      if (hargaTotal === 0) {
+        document.getElementById('hasil').innerText = "Masukkan minimal 1 barang dengan data lengkap!";
+        return;
+      }
+
+      let ppnNominal = ppn ? hargaTotal * 0.11 : 0;
+      let totalBayar = hargaTotal + ppnNominal;
+
+      hasil += "--------------------------\n";
+      if (barangDiskon.length > 0) {
+        hasil += "Diskon:\n";
+        barangDiskon.forEach(d => hasil += `${d}\n`);
+        hasil += "--------------------------\n";
+      }
+      hasil += `Total Diskon : Rp ${totalDiskon.toLocaleString('id-ID')}\n`;
+      hasil += `Subtotal     : Rp ${hargaTotal.toLocaleString('id-ID')}\n`;
+      if (ppn) hasil += `PPN 11%      : Rp ${ppnNominal.toLocaleString('id-ID')}\n`;
+      hasil += "--------------------------\n";
+      hasil += `TOTAL BAYAR  : Rp ${totalBayar.toLocaleString('id-ID')}\n`;
+      hasil += "==========================\n";
+      hasil += "Terima kasih sudah berbelanja di Sini !";
+
+      document.getElementById('hasil').innerText = hasil;
+    }
+
+    function resetForm() {
+      document.getElementById('items').innerHTML = "";
+      document.getElementById('hasil').innerHTML = "";
+      document.getElementById('ppn').checked = false;
+      itemCount = 0;
+    }
+  </script>
+</body>
+</html>
